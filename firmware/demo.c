@@ -1,4 +1,6 @@
-typedef unsigned int uint32_t;
+#include <stdint.h>
+
+#include "SEGGER_RTT.h"
 
 #define GPIO_BASE           0x40001000u
 #define GPIO_INPUT_EN       (GPIO_BASE + 0x04u)
@@ -98,6 +100,18 @@ void trap_handler(uint32_t cause, uint32_t epc) {
     }
 }
 
+/* Echo RTT terminal input, reading only what fits into the up buffer. */
+static void rtt_echo(void) {
+    char data[16];
+
+    if (SEGGER_RTT_GetAvailWriteSpace(0) >= sizeof(data)) {
+        unsigned length = SEGGER_RTT_Read(0, data, sizeof(data));
+        if (length != 0u) {
+            SEGGER_RTT_Write(0, data, length);
+        }
+    }
+}
+
 void demo_main(void) {
     led_pattern = 1u;
     timer_ticks = 0u;
@@ -121,7 +135,10 @@ void demo_main(void) {
     set_mie(MIE_MTIE | MIE_MEIE);
     enable_interrupts();
 
+    SEGGER_RTT_Init();
+    SEGGER_RTT_WriteString(0, "SCOoOTER RTT demo, input is echoed\n");
+
     for (;;) {
-        __asm__ volatile ("nop");
+        rtt_echo();
     }
 }

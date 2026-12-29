@@ -33,14 +33,20 @@ module mkTestScoooterSoCOOCDTB(Empty);
     mkConnection(toGet(i_jtag_stim.int_tdi),    toPut(i_system.tdi));
 
     Reg#(Bit#(32)) rg_cycle         <- mkReg(0, clocked_by system_clk, reset_by system_rst);
+    Reg#(Bit#(32)) rg_run_cycle     <- mkReg(0, clocked_by system_clk, reset_by system_rst);
     Reg#(Bit#(8))  rg_last_gpio_o   <- mkReg(0, clocked_by system_clk, reset_by system_rst);
     Reg#(Bool)     rg_boot_seen     <- mkReg(False, clocked_by system_clk, reset_by system_rst);
     Reg#(Bool)     rg_timer_seen    <- mkReg(False, clocked_by system_clk, reset_by system_rst);
     Reg#(Bool)     rg_button_seen   <- mkReg(False, clocked_by system_clk, reset_by system_rst);
 
+    //boot time depends on the image size, so time the button from when software enables the LEDs
+    rule r_count_run_cycle (i_system.gpio_oe == 3);
+        rg_run_cycle <= rg_run_cycle + 1;
+    endrule
+
     rule r_drive_idle_inputs;
         rg_cycle <= rg_cycle + 1;
-        if(rg_cycle >= 22000 && rg_cycle < 22032)
+        if(rg_run_cycle >= 10700 && rg_run_cycle < 10732)
             i_system.gpio_i(8'b0000_0100);
         else
             i_system.gpio_i(0);
@@ -64,7 +70,7 @@ module mkTestScoooterSoCOOCDTB(Empty);
     endrule
 
 `ifdef SCOOOTER_FINITE_TEST
-    rule r_finish_demo if(rg_cycle == 35000);
+    rule r_finish_demo if(rg_run_cycle == 24000 || rg_cycle == 200000);
         if(rg_boot_seen && rg_timer_seen && rg_button_seen) begin
             $display("SCOoOTER boot/timer/GPIO demo passed");
             $finish(0);

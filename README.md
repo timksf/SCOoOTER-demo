@@ -50,6 +50,11 @@ GPIO error pattern. The application initializes its C runtime and trap entry,
 then drives the LEDs from periodic CLINT timer interrupts and GPIO interrupts
 routed through the PLIC.
 
+The main loop runs a SEGGER RTT terminal on channel 0, which prints a banner and
+echoes its input. `dep/RTT` holds the unmodified SEGGER sources, `firmware/rtt`
+the local configuration and `firmware/libc` the few C library functions that
+RTT needs.
+
 The bounded simulation checks the boot handoff, pulses GPIO bit 2 as the FPGA
 button, and only passes after observing the expected boot, timer, and button
 effects on the GPIO outputs. The separate OpenOCD/GDB regression exercises the
@@ -80,6 +85,15 @@ Connect OpenOCD from a second terminal:
 
 ```sh
 openocd -f openocd.cfg
+```
+
+Load the RTT script as well to open the RTT terminal on TCP port 9090. OpenOCD
+0.12.0 has no RTT commands for RISC-V targets, so use a newer build such as the
+one in BlueJ's Nix shell.
+
+```sh
+openocd -f openocd.cfg -f firmware/rtt/rtt.tcl
+nc localhost 9090
 ```
 
 Build the RV32 test image and run the GDB batch script from a third terminal:
