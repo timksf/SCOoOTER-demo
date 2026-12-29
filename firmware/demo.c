@@ -100,6 +100,21 @@ void trap_handler(uint32_t cause, uint32_t epc) {
     }
 }
 
+/*
+ * Must fit into the 1 KiB up buffer, RTT drops messages that do not. It must
+ * not contain the control block ID either, because debuggers search RAM for it.
+ */
+static const char banner[] =
+    "\n"
+    "   _____ __________        ____  ________________\n"
+    "  / ___// ____/ __ \\____  / __ \\/_  __/ ____/ __ \\\n"
+    "  \\__ \\/ /   / / / / __ \\/ / / / / / / __/ / /_/ /\n"
+    " ___/ / /___/ /_/ / /_/ / /_/ / / / / /___/ _, _/\n"
+    "/____/\\____/\\____/\\____/\\____/ /_/ /_____/_/ |_|\n"
+    "\n"
+;
+_Static_assert(sizeof(banner) <= 1024, "RTT banner exceeds the up buffer");
+
 /* Echo RTT terminal input, reading only what fits into the up buffer. */
 static void rtt_echo(void) {
     char data[16];
@@ -136,7 +151,7 @@ void demo_main(void) {
     enable_interrupts();
 
     SEGGER_RTT_Init();
-    SEGGER_RTT_WriteString(0, "SCOoOTER RTT demo, input is echoed\n");
+    SEGGER_RTT_WriteString(0, banner);
 
     for (;;) {
         rtt_echo();

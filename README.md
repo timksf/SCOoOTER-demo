@@ -87,12 +87,17 @@ Connect OpenOCD from a second terminal:
 openocd -f openocd.cfg
 ```
 
-Load the RTT script as well to open the RTT terminal on TCP port 9090. OpenOCD
-0.12.0 has no RTT commands for RISC-V targets, so use a newer build such as the
-one in BlueJ's Nix shell.
+Load the RTT script as well to open the RTT terminal on TCP port 9090. The
+OpenOCD 0.12.0 release has no RTT commands for RISC-V targets, so the Nix shell
+provides a newer build.
 
 ```sh
 openocd -f openocd.cfg -f firmware/rtt/rtt.tcl
+```
+
+Then connect from another terminal:
+
+```sh
 nc localhost 9090
 ```
 
