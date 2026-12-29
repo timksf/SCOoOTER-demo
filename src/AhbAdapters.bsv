@@ -14,6 +14,18 @@ function AhbSize_t memory_ahb_size(Bit#(4) byteen);
         (byteen == 4'b0011 || byteen == 4'b1100) ? AHB_HALFWORD : AHB_WORD;
 endfunction
 
+//AHB selects narrow lanes by address, memory requests are word-aligned with byte enables
+function Bit#(32) memory_ahb_address(Bit#(32) address, Bit#(4) byteen);
+    Bit#(2) offset = case(byteen)
+        4'b0010: 1;
+        4'b0100: 2;
+        4'b1100: 2;
+        4'b1000: 3;
+        default: 0;
+    endcase;
+    return {address[31:2], offset};
+endfunction
+
 interface MemoryAhbAdapter_ifc;
     interface Server#(MemoryRequest#(32, 32), MemoryResponse#(32)) memory;
     interface AhbMasterFabric_ifc#(32, 32) m_ahb;
@@ -26,7 +38,7 @@ module mkMemoryAhbAdapter(MemoryAhbAdapter_ifc);
         interface Put request;
             method Action put(MemoryRequest#(32, 32) request);
                 i_ahb.request.put(ahb_single_request(AhbRequest_t {
-                    address: request.address,
+                    address: memory_ahb_address(request.address, request.byteen),
                     write: request.write,
                     write_data: request.data,
                     size: memory_ahb_size(request.byteen),
